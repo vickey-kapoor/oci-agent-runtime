@@ -62,7 +62,7 @@ sudo usermod -aG docker "$USER"
 Log out and back in so the `docker` group applies. If `docker-compose-v2` is not in your Ubuntu archive, install the Compose plugin from [Docker's install guide](https://docs.docker.com/engine/install/ubuntu/) and use the `docker compose` command below.
 
 ```bash
-git clone <repo-url> a1agent
+git clone https://origin.cursor.com/git/vickey-kapoor/oci-agent-runtime.git a1agent
 cd a1agent
 cp .env.example .env
 mkdir -p data
