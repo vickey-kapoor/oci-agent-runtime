@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Talk to the worker running under Docker Compose.
+# Usage: ./bin/a1 enqueue "describe the task"
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ $# -lt 1 ]]; then
+  echo "usage: bin/a1 <a1agent arguments>" >&2
+  exit 2
+fi
+exec docker compose exec --user agent agent a1agent "$@"

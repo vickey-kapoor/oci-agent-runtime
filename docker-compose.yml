@@ -1,0 +1,61 @@
+# a1agent on an Oracle Cloud Always Free Ampere A1 VM (ARM64, 12 GB RAM).
+# Copy .env.example to .env before switching off the mock provider.
+# Compose reads .env for ${VAR} substitution. A missing .env uses the defaults below.
+
+services:
+  agent:
+    build:
+      context: .
+    image: a1agent:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    environment:
+      A1_DATA_DIR: /data
+      A1_DB_PATH: /data/agent.db
+      A1_WORKSPACE_ROOT: /data/workspaces
+      A1_KEEPALIVE_PATH: /data/keepalive.json
+      A1_PIDFILE: /data/worker.pid
+      A1_LLM_PROVIDER: ${A1_LLM_PROVIDER:-mock}
+      A1_LLM_BASE_URL: ${A1_LLM_BASE_URL:-}
+      A1_LLM_API_KEY: ${A1_LLM_API_KEY:-}
+      A1_LLM_MODEL: ${A1_LLM_MODEL:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      A1_GROQ_REASONING_EFFORT: ${A1_GROQ_REASONING_EFFORT:-low}
+      A1_OPENROUTER_REFERER: ${A1_OPENROUTER_REFERER:-https://localhost}
+      A1_OPENROUTER_TITLE: ${A1_OPENROUTER_TITLE:-a1agent}
+      A1_KEEPALIVE_MB: ${A1_KEEPALIVE_MB:-2560}
+      A1_KEEPALIVE_INTERVAL: ${A1_KEEPALIVE_INTERVAL:-300}
+      A1_MAX_STEPS: ${A1_MAX_STEPS:-8}
+      A1_MAX_TOKENS: ${A1_MAX_TOKENS:-2048}
+      A1_MAX_TOOL_CHARS: ${A1_MAX_TOOL_CHARS:-4000}
+      A1_COMMAND_TIMEOUT: ${A1_COMMAND_TIMEOUT:-60}
+      A1_POLL_INTERVAL: ${A1_POLL_INTERVAL:-2}
+      A1_SANDBOX: ${A1_SANDBOX:-subprocess}
+      A1_DOCKER_IMAGE: ${A1_DOCKER_IMAGE:-python:3.12-slim-bookworm}
+      A1_RETAIN_DAYS: ${A1_RETAIN_DAYS:-30}
+      A1_TEMPERATURE: ${A1_TEMPERATURE:-0.2}
+      A1_LLM_TIMEOUT: ${A1_LLM_TIMEOUT:-120}
+      A1_MAX_RECOVER_ATTEMPTS: ${A1_MAX_RECOVER_ATTEMPTS:-3}
+    volumes:
+      - ./data:/data
+    # Cap, not a reservation. 8g leaves RAM for Ubuntu on a 12 GB VM and
+    # stays above the default 2560 MB keepalive buffer. memswap_limit matches
+    # mem_limit so Docker cannot swap that buffer out.
+    mem_limit: 8g
+    memswap_limit: 8g
+    cpus: "1.5"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import json,time,pathlib; p=pathlib.Path('/data/keepalive.json'); d=json.loads(p.read_text()); assert d.get('running') is True; assert time.time()-float(d['unix']) < float(d.get('interval_s',300))*3+30",
+        ]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 120s

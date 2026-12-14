@@ -1,0 +1,20 @@
+[Unit]
+Description=a1agent coding worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=agent
+Group=agent
+WorkingDirectory=/opt/a1agent
+EnvironmentFile=/opt/a1agent/.env
+ExecStart=/opt/a1agent/.venv/bin/a1agent worker
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
